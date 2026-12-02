@@ -26,7 +26,7 @@ export function WorkspaceSidebar({
   return <aside className="flex w-full shrink-0 flex-col bg-[#19266b] text-white md:h-full md:w-[248px] md:overflow-y-auto">
     <div className="px-4 pb-3 pt-4 md:pb-5 md:pt-6">
       <Link href={homeHref} className="flex items-center gap-2 leading-tight text-white no-underline">
-        <Image src="/icon-192.png" alt="" aria-hidden="true" width={40} height={40} priority className="h-10 w-10 shrink-0 rounded-full bg-white object-contain" />
+        <Image src="/uoe-digital-content-creators-club-logo.png" alt="" aria-hidden="true" width={40} height={40} priority unoptimized className="h-10 w-10 shrink-0 rounded-full bg-white object-contain" />
         <span>
           <span className="block text-[13px] font-bold leading-snug">{clubName}</span>
           <span className="mt-1 block text-xs text-indigo-200">{subtitle}</span>
