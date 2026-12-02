@@ -67,19 +67,18 @@ The additive `20261023200000_push_notifications` migration creates only the
 push-subscription and delivery tables. Review the SQL before applying it to a
 database; do not apply it to production without explicit approval.
 
-### Recovering a Super Admin password
+### Updating a Super Admin login
 
-If you have authorized database access but cannot sign in as a Super Admin, run
-`npm run db:reset-admin-password` from an interactive terminal. It loads the
-local environment, displays the database host/name (never the connection
-credentials), requires confirmation of both the target account and database,
-and prompts for the new password without echoing it. It only resets an existing,
+If you have authorized database access and need to change the Super Admin login,
+run `npm run db:reset-admin-password` from an interactive terminal. It loads
+the local environment, displays the database host/name (never the connection
+credentials), asks for the current and new login emails, confirms the database,
+and prompts for the new password without echoing it. It updates only an existing,
 active `SUPER_ADMIN` account and clears its failed-login lockout; it does not
 create accounts, change roles, or activate users. Before running it for a
-deployment, temporarily configure `DATABASE_URL` for that deployment's
-database, verify the displayed target carefully, then restore your local
-development configuration. Never put a password in a command argument or
-commit environment files.
+deployment, configure `DATABASE_URL` for that deployment's database, verify the
+displayed target carefully, then restore your local development configuration.
+Never put a password in a command argument, environment file, or source control.
 
 ## Existing Features
 

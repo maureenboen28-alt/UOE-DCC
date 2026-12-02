@@ -64,13 +64,12 @@ async function main() {
   const databaseName = decodeURIComponent(database.pathname.replace(/^\//, ''))
   const endpoint = `${database.hostname}/${databaseName}`
   console.log(`Target database: ${endpoint}`)
-  console.log('This command only resets an existing SUPER_ADMIN account password.')
+  console.log('This command updates the login email and password of an existing SUPER_ADMIN account.')
 
-  const email = emailSchema.parse(await askLine('Admin email: '))
-  console.log(`Account to reset: ${email}`)
-  console.log(`Database target: ${endpoint}`)
-  const confirmation = await askLine('Type RESET to confirm this account and database: ')
-  if (confirmation !== 'RESET') {
+  const currentEmail = emailSchema.parse(await askLine('Current admin email: '))
+  const newEmail = emailSchema.parse(await askLine('New admin login email: '))
+  const confirmation = await askLine('Type UPDATE to confirm this account and database: ')
+  if (confirmation !== 'UPDATE') {
     throw new Error('Confirmation did not match; no changes were made.')
   }
 
@@ -80,23 +79,30 @@ async function main() {
 
   const prisma = new PrismaClient()
   try {
-    const admin = await prisma.user.findUnique({
-      where: { email },
-      select: { id: true, role: true, isActive: true },
-    })
-    if (!admin || admin.role !== 'SUPER_ADMIN') {
-      throw new Error('No SUPER_ADMIN account was found for that email; no changes were made.')
-    }
-    if (!admin.isActive) {
-      throw new Error('The SUPER_ADMIN account is inactive. No changes were made; have an authorized administrator reactivate it.')
-    }
+    const passwordHash = await hashPassword(password)
+    await prisma.$transaction(async (tx) => {
+      const admin = await tx.user.findUnique({
+        where: { email: currentEmail },
+        select: { id: true, role: true, isActive: true },
+      })
+      if (!admin || admin.role !== 'SUPER_ADMIN') {
+        throw new Error('No SUPER_ADMIN account was found for the current email; no changes were made.')
+      }
+      if (!admin.isActive) {
+        throw new Error('The SUPER_ADMIN account is inactive. No changes were made; have an authorized administrator reactivate it.')
+      }
+      const target = await tx.user.findUnique({ where: { email: newEmail }, select: { id: true } })
+      if (target && target.id !== admin.id) {
+        throw new Error('The new email is already used by another account; no changes were made.')
+      }
 
-    const result = await prisma.user.updateMany({
-      where: { id: admin.id, role: 'SUPER_ADMIN', isActive: true },
-      data: { passwordHash: await hashPassword(password), failedLogins: 0, lockedUntil: null },
+      const result = await tx.user.updateMany({
+        where: { id: admin.id, email: currentEmail, role: 'SUPER_ADMIN', isActive: true },
+        data: { email: newEmail, passwordHash, failedLogins: 0, lockedUntil: null },
+      })
+      if (result.count !== 1) throw new Error('The account changed during update; no changes were made.')
     })
-    if (result.count !== 1) throw new Error('The account changed during reset; no changes were made.')
-    console.log('Password reset successfully. Sign in with the new password.')
+    console.log('Super Admin login email and password updated successfully.')
   } finally {
     await prisma.$disconnect()
   }
